@@ -1,26 +1,33 @@
 # Campus Office Automation · 高校办公自动化系统
 
-There are five notebooks in the storeroom. A department requests three. The database commits the request, but the connection drops before the confirmation arrives. Someone clicks **Retry**. How many notebooks should be left?
+Campus Office Automation 1.0 is a web platform for university staff. Offices can send a document to multiple recipients and track who has read it and who has formally acknowledged receipt.
 
-Two. The database already has the first request on file. It can return that result even though there are too few notebooks left to fill a second request.
+高校办公自动化系统面向高校不同岗位的教职工。办公室发文后，可逐人查看阅读和签收进度。教职工还可以预约会议室、签到、整理纪要，按人员或部门共享资料。
 
-这是我在《数据库原理及应用》课程中做的高校办公自动化系统。领用单提交后，页面没收到回执，库里却可能已经扣了库存。我把这个场景单独写成了一个 SQLite 示例，看看同一张单子再提交一次会发生什么。
+[Attachment test cases](docs/attachment-test-cases.md)
 
-## The course project
+## Daily office work
 
-In *Database Principles and Applications*, I worked on a system for campus announcements, document routing, meetings, mail, attachments, and supply requests.
+- **Documents.** An office selects recipients and sends a document. Opening the document records that it was read. A separate acknowledgment records formal receipt, so staff can follow up with individual recipients.
+- **Meetings.** Organizers check room schedules for conflicts, record attendance, and keep meeting minutes.
+- **Communication and resources.** Staff publish announcements, exchange internal mail and attachments, and share files with individuals or departments. The system also handles asset requests and departmental monthly reports.
 
-- The interface used Vue 3, TypeScript, and Element Plus for forms and feedback.
-- FastAPI checked permissions on the server for each operation. SQLAlchemy handled data access.
-- The MySQL schema separated users, roles, and organizations from business records. Constraints enforced relationships, and indexes supported lookups.
+## Course project
 
-The [attachment test cases](docs/attachment-test-cases.md) use fictional accounts and files. They describe the expected behavior for authorized downloads, denied access, missing files, and filenames with spaces and Chinese characters.
+Developed for *Database Principles and Applications* (《数据库原理及应用》). The interface uses Vue 3, TypeScript, and Element Plus. FastAPI enforces role-based permissions on the server, and SQLAlchemy connects to MySQL. The schema separates people, roles, and departments from office records, with constraints and indexes for relationships and lookups.
 
-## One request, two attempts
+The attachment cases use fictional accounts and files to describe expected behavior for authorized downloads, denied access, missing files, and filenames with spaces or Chinese characters.
 
-I used an in-memory SQLite database for the [standalone Python example](supply_claim_demo.py). The first request, `req-001`, takes three A5 notebooks from a stock of five. The retry returns the same claim ID with `replayed=True`. The stock count stays at two.
+## Technical example
 
-[The transaction](supply_claim_demo.py#L109-L179) starts with `BEGIN IMMEDIATE` and looks up the idempotency key **before** checking stock. Checking stock first would reject a valid retry because only two notebooks remain.
+<details>
+<summary>Supply requests and duplicate submissions in SQLite</summary>
+
+This independent [Python example](supply_claim_demo.py) uses an in-memory SQLite database and fictional inventory. The course application uses MySQL. No private application code or office records are included.
+
+The first request, `req-001`, takes three A5 notebooks from a stock of five. A retry returns the same claim ID with `replayed=True` and leaves two notebooks in stock.
+
+[The transaction](supply_claim_demo.py#L109-L179) starts with `BEGIN IMMEDIATE` and looks up the idempotency key before checking stock. This lets the retry retrieve the first result even when stock is too low for a second request.
 
 | Request | Database response |
 | --- | --- |
@@ -30,11 +37,11 @@ I used an in-memory SQLite database for the [standalone Python example](supply_c
 
 For a new request, `WHERE stock >= ?` guards the deduction. The stock update and claim insert commit together, and a unique constraint on `idempotency_key` prevents a second record for the same request.
 
-## Check the stock count
-
-The demo finishes with a new request for four notebooks when only two remain. The [unit tests](test_supply_claim_demo.py) also cover a retry after the first request takes the last item. Both files use the Python 3.10+ standard library.
+A new request for four notebooks fails when only two remain. The [unit tests](test_supply_claim_demo.py) also cover a retry after the original request takes the last item. Both files use the Python 3.10+ standard library.
 
 ```sh
 python supply_claim_demo.py
 python -m unittest -v test_supply_claim_demo.py
 ```
+
+</details>
