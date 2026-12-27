@@ -1,21 +1,48 @@
-# 高校办公自动化系统 · Campus Office Automation
+# Campus Office Automation · 高校办公自动化系统
 
-《数据库原理及应用》课程项目。系统围绕高校内部办公，将公告、公文、会议、邮件、附件和物资管理等业务集中到一个工作台。
+A relational database course project (*Database Principles and Applications* / 《数据库原理及应用》) unifying campus announcements, official documents, meetings, mail, attachments, and office-supply requests in one workbench.
 
-## 技术结构
+## Technical Architecture · 技术结构
 
-| 层 | 技术与职责 |
+| Layer | Stack & Responsibility |
 | --- | --- |
-| 前端 | Vue 3、TypeScript、Element Plus，提供业务页面与操作反馈 |
-| 后端 | FastAPI、SQLAlchemy，处理业务操作、权限和数据访问 |
-| 数据库 | MySQL，管理关系结构、约束、索引与业务查询 |
+| Frontend / 前端 | Vue 3, TypeScript, Element Plus — business views and user feedback |
+| Backend / 后端 | FastAPI, SQLAlchemy — workflow operations, authorization, and data access |
+| Database / 数据库 | MySQL — relational schema, constraints, indexes, and queries |
 
-## 从需求到验证
+## From Requirements to Verification · 从需求到验证
 
-1. **业务建模**：把用户、角色、组织与公文、会议、附件等业务实体分开建模。
-2. **权限设计**：同时考虑谁能操作和谁能查看特定记录，不能只靠前端隐藏按钮。
-3. **场景验收**：覆盖公告阅读、公文流转、会议与邮件，以及附件访问等路径。
+1. **Data Modeling / 业务建模**: Separates users, roles, and organizations from documents, meetings, attachments, and supply claims.
+2. **Access Control / 权限设计**: Enforces who can view or act on specific records on the server side rather than relying solely on UI visibility.
+3. **Scenario Acceptance / 场景验收**: Covers announcement reading, document routing, meetings and mail, attachment access, and idempotent supply requests.
 
-[查看附件功能的脱敏测试示例](docs/attachment-test-cases.md)
+- **[View sanitized attachment test cases / 查看附件功能的脱敏测试示例](docs/attachment-test-cases.md)** *(preserved unchanged)*
 
-> 本仓是课程项目展示，不提供完整源码、原始实验报告、内部部署配置或真实办公数据。
+---
+
+## Standalone SQLite Demo · SQLite 幂等领用示例与测试
+
+This repository adds a **brand-new, standalone Python + SQLite example** (`supply_claim_demo.py`) and zero-dependency standard-library unit tests (`test_supply_claim_demo.py`) demonstrating atomic, idempotent office-supply claiming:
+
+本仓新增**完全独立**的 SQLite 幂等物资领用示例与标准库单元测试，演示事务与约束设计：
+
+- `BEGIN IMMEDIATE` transaction wraps lookup, conditional stock deduction (`WHERE stock >= ?`), and claim insertion.
+- `UNIQUE(idempotency_key)` guarantees duplicate retries return the original claim (`replayed=True`) without double-deducting stock.
+- Reusing the same `idempotency_key` with a different requester, item, or quantity raises `IdempotencyConflictError` and leaves stock untouched.
+- Insufficient stock triggers a clean rollback and raises `InsufficientStockError`.
+
+### Run & Verify · 运行与验证
+
+Requires Python 3.10+ (standard library only).
+
+```sh
+python supply_claim_demo.py
+python -m unittest -v test_supply_claim_demo.py
+```
+
+---
+
+## Public Scope · 公开范围说明
+
+- 本仓为课程项目展示，**不提供**完整源码、原始实验报告、内部部署配置或真实办公数据。
+- This showcase repository provides documentation, sanitized test specifications, and a standalone SQLite example only — no full course codebase, raw lab reports, internal deployment configs, or real records are published.
